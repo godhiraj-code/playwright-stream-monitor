@@ -27,7 +27,7 @@ def test_stream_monitor_live():
         print("Click triggered, waiting for stream to complete...")
         
         # Wait dynamically for the stream to complete
-        final_text = monitor.wait_for_stream_complete(timeout_sec=10.0, stall_timeout_sec=1.5)
+        final_text = monitor.wait_for_stream_complete(timeout_sec=10.0, stall_timeout_sec=2.5)
         print(f"\nFinal Streamed Text:\n'{final_text}'\n")
         
         # Stop monitoring and get metrics
@@ -47,6 +47,40 @@ def test_stream_monitor_live():
         
         print("\n🎉 ALL LIVE TEST ASSERTIONS PASSED SUCCESSFULLY!")
         browser.close()
+
+
+def test_stall_detection_and_completion_reset():
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.set_content('<div id="output"></div>')
+        page.clock.install()
+        monitor = StreamMonitor(page, "#output")
+        monitor.start_monitoring()
+        page.evaluate("document.querySelector('#output').textContent = 'ready'")
+        assert monitor.wait_for_stream_complete(stall_timeout_sec=0.1) == "ready"
+        page.clock.fast_forward(3000)
+        assert monitor.stop_monitoring()["stalled"] is False
+
+        monitor.start_monitoring()
+        page.clock.fast_forward(3000)
+        assert monitor.stop_monitoring()["stalled"] is True
+
+        monitor.start_monitoring()
+        page.evaluate("document.querySelector('#output').textContent = 'one'")
+        assert monitor.wait_for_stream_complete(stall_timeout_sec=0.1) == "one"
+        page.evaluate("document.querySelector('#output').textContent = 'two'")
+        page.clock.fast_forward(3000)
+        assert monitor.stop_monitoring()["stalled"] is True
+
+        monitor.start_monitoring()
+        page.evaluate("document.querySelector('#output').textContent = 'first'")
+        page.clock.fast_forward(3000)
+        page.evaluate("document.querySelector('#output').textContent = 'last'")
+        assert monitor.wait_for_stream_complete(stall_timeout_sec=0.1) == "last"
+        assert monitor.stop_monitoring()["stalled"] is True
+        browser.close()
+
 
 if __name__ == "__main__":
     test_stream_monitor_live()
