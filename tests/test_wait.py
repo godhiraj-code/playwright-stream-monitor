@@ -51,6 +51,11 @@ def wait_with_fake_clock(texts, timeout_sec=1.0, stall_timeout_sec=0.15):
     return result, page
 
 
+def test_blank_output_is_not_completion():
+    with pytest.raises(TimeoutError):
+        wait_with_fake_clock(["", "   "])
+
+
 def test_wait_returns_text_after_stream_stalls() -> None:
     result, page = wait_with_fake_clock(["", "a", "ab", "abc"])
 

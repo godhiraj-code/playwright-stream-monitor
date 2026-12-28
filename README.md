@@ -14,6 +14,13 @@ Traditional automated tests (Selenium, Playwright) struggle with streaming AI ch
 
 ---
 
+`wait_for_stream_complete()` treats nonblank text that stays unchanged for
+`stall_timeout_sec` (default 3 seconds) as complete. This is a heuristic, not
+an end-of-stream signal. Blank output times out. `stalled` flags gaps over
+2 seconds between observed mutations or over 2 seconds of inactivity without
+confirmed completion. The final quiet period after a successful wait does not
+count as a stall. A new mutation clears that confirmation.
+
 ## Installation
 
 ```bash
